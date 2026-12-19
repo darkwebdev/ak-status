@@ -1,0 +1,184 @@
+{
+ "updatedAt": 1797663605,
+ "overall": "degraded",
+ "checks": {
+  "yostar-network-config": {
+   "state": "up",
+   "message": "content = \"{\\\"configVer\\\":\\\"1\\\",\\\"funcVer\\\":\\\"V076\\\",\\\"configs\\\":{\\\"V076\\\":{\\\"override\\\":t",
+   "ms": 254,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "yostar-remote-config": {
+   "state": "up",
+   "message": "valid JSON (1 top-level keys)",
+   "ms": 257,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "ak-events-storybook": {
+   "state": "up",
+   "message": "HTTP 200",
+   "ms": 281,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "ak-chars": {
+   "state": "up",
+   "message": "HTTP 200",
+   "ms": 357,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "ric": {
+   "state": "up",
+   "message": "HTTP 200",
+   "ms": 363,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "full-login": {
+   "state": "unknown",
+   "message": "GitHub API HTTP 404 (private repo? add a STATUS_GH_TOKEN secret)",
+   "ms": 361,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "ak-events": {
+   "state": "up",
+   "message": "HTTP 200",
+   "ms": 756,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "yostar-version": {
+   "state": "up",
+   "message": "Client 38.7.61 · Resources 26-12-16-05-34-31_3914a8",
+   "ms": 622,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "info": {
+    "Client": "38.7.61",
+    "Resources": "26-12-16-05-34-31_3914a8"
+   },
+   "infoChangedAt": "2026-12-17T13:43:05.751Z",
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "yostar-sdk-login": {
+   "state": "up",
+   "message": "Yostar replied Code 100400 (客户端参数有误:Key: 'SendEmail.Account' Error:Field validation for 'Account' failed on )",
+   "ms": 763,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "yostar-game-server": {
+   "state": "up",
+   "message": "https://gs.arknights.global:8443/account/login answered HTTP 400: {\"statusCode\":400,\"error\":\"Bad Request\",\"message\":\"\\\"uid\\\" is required\",\"validation\":{\"source\":\"pa",
+   "ms": 798,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "job-ak-events-scrape": {
+   "state": "up",
+   "message": "last run succeeded 2026-12-19T03:59Z",
+   "ms": 799,
+   "link": "https://github.com/darkwebdev/ak-events/actions/runs/50440593718",
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "deploy-ak-chars": {
+   "state": "up",
+   "message": "last run succeeded 2026-12-17T08:15Z",
+   "ms": 827,
+   "link": "https://github.com/darkwebdev/ak-chars/actions/runs/33002019092",
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "deploy-ak-events": {
+   "state": "up",
+   "message": "last run succeeded 2026-12-19T04:00Z",
+   "ms": 848,
+   "link": "https://github.com/darkwebdev/ak-events/actions/runs/50440693394",
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "yostar-u8": {
+   "state": "up",
+   "message": "https://as.arknights.global/u8/user/v1/getToken answered HTTP 400: {\"msg\":\"Key: 'GetTokenV1Req.appCode' Error:Field validation for 'appCode' failed on the 'required_",
+   "ms": 854,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "job-ak-chars-data": {
+   "state": "up",
+   "message": "last run succeeded 2026-12-18T12:17Z",
+   "ms": 861,
+   "link": "https://github.com/darkwebdev/ak-chars/actions/runs/50292872743",
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "yostar-asset-cdn": {
+   "state": "up",
+   "message": "hot_update_list.json for 26-12-16-05-34-31_3914a8: 14623 asset bundles",
+   "ms": 945,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "job-ric-data": {
+   "state": "up",
+   "message": "last run succeeded 2026-12-18T07:51Z",
+   "ms": 942,
+   "link": "https://github.com/darkwebdev/ric/actions/runs/50251498346",
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "api-cors": {
+   "state": "up",
+   "message": "https://darkwebdev.github.io allowed",
+   "ms": 9752,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "api-graphql": {
+   "state": "degraded",
+   "message": "slow: 10001 ms (limit 5000 ms)",
+   "ms": 10001,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "api-auth-endpoint": {
+   "state": "up",
+   "message": "HTTP 422 as expected",
+   "ms": 10004,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  },
+  "yostar-guest": {
+   "state": "degraded",
+   "message": "slow: 11934 ms (limit 10000 ms)",
+   "ms": 11934,
+   "checkedAt": 1797663605,
+   "failures": 0,
+   "log": "https://github.com/darkwebdev/ak-status/actions/runs/50457301239"
+  }
+ }
+}

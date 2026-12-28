@@ -7,7 +7,7 @@ Status page for the Arknights tools: ak-events, ak-chars, ric, the ak-account AP
 ## How it works
 
 - `.github/workflows/check.yml` runs every 5 minutes (GitHub's cron is best-effort, so expect some delay).
-- `scripts/check.mjs` runs the checks in `config.json` and writes `status.json`, `history.json` (7 days of samples) and `daily.json` (90 days of daily counts) to the `data` branch. That branch is force-pushed as a single commit, so `main` stays clean and Pages doesn't redeploy every 5 minutes.
+- `scripts/check.mjs` runs the checks in `config.json` and writes `status.json`, `history.json` (7 days of samples, plus every degraded or failed sample and its recovery for 90 days) and `daily.json` (90 days of daily counts) to the `data` branch. That branch is force-pushed as a single commit, so `main` stays clean and Pages doesn't redeploy every 5 minutes.
 - `index.html` is served by GitHub Pages from `main` and reads the results from the `data` branch via raw.githubusercontent.com.
 - A check failing twice in a row opens an issue labelled `outage` (GitHub emails you about it). The issue closes by itself when the check recovers.
 

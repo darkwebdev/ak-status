@@ -52,14 +52,33 @@
   .msg.down { color: var(--down); } .msg.degraded { color: var(--degraded); }
   .msg a { color: inherit; }
   .bars { display: flex; gap: 2px; height: 26px; margin: 8px 0 2px 20px; }
-  .bars i { flex: 1; border-radius: 2px; background: var(--empty); }
+  .bars button { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 2px; background: var(--empty); cursor: pointer; }
+  .bars button:hover { filter: brightness(.85); }
+  .bars button:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+  .bars button.sel { outline: 2px solid var(--text); outline-offset: 1px; }
+  .daypanel { margin: 10px 0 2px 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); font-size: 13px; cursor: auto; }
+  .daypanel:empty { display: none; }
+  .daypanel .dphead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .daypanel .dphead b { font-size: 14px; }
+  .daypanel .dpclose { margin-left: auto; background: none; border: 1px solid var(--line); border-radius: 6px;
+    color: var(--muted); font: inherit; padding: 1px 8px; cursor: pointer; }
+  .daypanel .dpclose:hover { background: var(--empty); }
+  .daypanel .counts { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 4px; }
+  .daypanel .counts span { display: inline-flex; align-items: center; gap: 6px; }
+  .daypanel .inc li { display: block; position: relative; padding: 3px 0 3px 18px; }
+  .daypanel .inc .dot { position: absolute; left: 0; top: 8px; transform: none; }
+  .daypanel .why { display: block; color: var(--muted); overflow-wrap: anywhere; }
+  .daypanel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 12px 0 4px; }
+  .daypanel a { color: inherit; }
+  .daypanel .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
   .legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-left: 20px; }
   .s0 { background: var(--up) !important; } .s1 { background: var(--degraded) !important; }
   .s2 { background: var(--down) !important; } .s3 { background: var(--unknown) !important; }
   footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
   footer a { color: inherit; }
   .error { background: var(--card); border: 1px solid var(--down); padding: 16px; border-radius: 10px; }
-  @media (max-width: 560px) { .bars i:nth-child(-n+60) { display: none; } .legend .full { display: none; } .legend .short { display: inline !important; } .wide { display: none; } }
+  @media (max-width: 560px) { .bars > :nth-child(-n+60) { display: none; } .legend .full { display: none; } .legend .short { display: inline !important; } .wide { display: none; } }
   details.check > summary { list-style: none; cursor: pointer; }
   details.check > summary::-webkit-details-marker { display: none; }
   details.check > summary:focus-visible { outline: 2px solid var(--muted); outline-offset: 4px; border-radius: 4px; }
@@ -116,19 +135,108 @@ function uptime(samples, sinceSec) {
   return (100 * s.filter((x) => x[1] === 0).length) / s.length;
 }
 
-function dayBars(days, n = 90) {
-  const out = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const key = new Date(Date.now() - i * 86400e3).toISOString().slice(0, 10);
-    const c = days?.[key];
-    if (!c) { out.push(`<i title="${key}: no data"></i>`); continue; }
-    const total = c[0] + c[1] + c[2];
-    const cls = c[2] ? 's2' : c[1] ? 's1' : 's0';
-    const up = (100 * c[0]) / total;
-    out.push(`<i class="${cls}" title="${key}: ${pct(up)} up${c[2] ? `, ${c[2]} failed checks` : ''}"></i>`);
-  }
-  return out.join('');
+const dayKeys = (n = 90) => Array.from({ length: n }, (_, i) => new Date(Date.now() - (n - 1 - i) * 86400e3).toISOString().slice(0, 10));
+const dayLabel = (key, opts = { weekday: 'short', month: 'short', day: 'numeric' }) =>
+  new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { ...opts, timeZone: 'UTC' });
+
+function barLabel(key, c) {
+  if (!c) return `${dayLabel(key)}: no data`;
+  const total = c[0] + c[1] + c[2];
+  const parts = [`${pct((100 * c[0]) / total)} up`];
+  if (c[1]) parts.push(`${c[1]} degraded`);
+  if (c[2]) parts.push(`${c[2]} failed`);
+  return `${dayLabel(key)}: ${parts.join(', ')}`;
 }
+
+// One button per day. Only one is in the tab order (the selected day, or today); arrow keys move between them.
+function dayBars(id, days) {
+  const keys = dayKeys();
+  const sel = selDay.get(id);
+  const focusKey = keys.includes(sel) ? sel : keys[keys.length - 1];
+  return keys.map((key) => {
+    const c = days?.[key];
+    const cls = !c ? '' : c[2] ? 's2' : c[1] ? 's1' : 's0';
+    const label = barLabel(key, c);
+    return `<button type="button" class="${cls}${key === sel ? ' sel' : ''}" data-day="${key}" title="${esc(label)}" aria-label="${esc(label)}"
+      aria-pressed="${key === sel}" tabindex="${key === focusKey ? 0 : -1}"></button>`;
+  }).join('');
+}
+
+// Details for one day block: counts, and from the 7-day sample history when, why and for how long it wasn't up.
+function dayPanel(c, key) {
+  const counts = lastData.daily[c.id]?.[key];
+  const h = lastData.history[c.id] || [];
+  const start = Date.parse(`${key}T00:00:00Z`) / 1000;
+  const end = start + 86400;
+  const nowSec = Date.now() / 1000;
+  const keptSince = nowSec - (lastData.config.historyDays || 7) * 86400;
+  const samples = h.filter((x) => x[0] >= start && x[0] < end && x[1] !== 3);
+  const runsUrl = `https://github.com/${owner}/${repo}/actions/workflows/check.yml?query=${encodeURIComponent(`created:${key}`)}`;
+  const runUrl = (id) => `https://github.com/${owner}/${repo}/actions/runs/${id}`;
+  const fmtClock = (t) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const isToday = key === new Date().toISOString().slice(0, 10);
+
+  let body = '';
+  if (!counts) {
+    body = `<div class="muted" style="margin-top:6px">No checks were recorded for this check on this day.</div>`;
+  } else {
+    const total = counts[0] + counts[1] + counts[2];
+    const st = counts[2] ? 's2' : counts[1] ? 's1' : 's0';
+    body += `<div class="counts">
+      <span><b>${pct((100 * counts[0]) / total)}</b> up</span>
+      <span><span class="dot s0"></span>${counts[0]} OK</span>
+      ${counts[1] ? `<span><span class="dot s1"></span>${counts[1]} degraded</span>` : ''}
+      ${counts[2] ? `<span><span class="dot s2"></span>${counts[2]} failed</span>` : ''}
+      <span class="muted">${total} check${total === 1 ? '' : 's'} run</span></div>`;
+    const ms = samples.map((x) => x[2]).filter((x) => x != null);
+    if (ms.length) {
+      const sorted = [...ms].sort((a, b) => a - b);
+      body += `<div class="muted">Response time: avg ${Math.round(ms.reduce((a, b) => a + b, 0) / ms.length)} ms · fastest ${sorted[0]} ms · slowest ${sorted[sorted.length - 1]} ms</div>`;
+    }
+    if (st !== 's0') {
+      if (end > keptSince && samples.length) {
+        // Group back-to-back problem samples into stretches; a stretch ends at the next OK sample.
+        const stretches = [];
+        let cur = null;
+        for (const x of samples) {
+          if (x[1] === 1 || x[1] === 2) {
+            if (!cur) { cur = { start: x[0], end: null, worst: 0, n: 0, msgs: [], run: null }; stretches.push(cur); }
+            cur.n++;
+            cur.worst = Math.max(cur.worst, x[1]);
+            cur.last = x[0];
+            if (x[3] && !cur.msgs.includes(x[3])) cur.msgs.push(x[3]);
+            if (x[4]) cur.run = x[4];
+          } else if (cur) { cur.end = x[0]; cur = null; }
+        }
+        if (cur && !cur.end) {
+          const next = h.find((x) => x[0] >= end && x[1] !== 3);
+          cur.end = next ? (next[1] === 0 ? next[0] : null) : null;
+        }
+        body += `<h3>What happened</h3><ul class="inc">${stretches.map((p) => {
+          const word = p.worst === 2 ? 'Down' : 'Degraded';
+          const what = p.worst === 2 ? 'failed' : 'degraded';
+          const span = p.end ? `${fmtClock(p.start)}–${fmtClock(p.end)} (${fmtDur(p.end - p.start)})` : `${fmtClock(p.start)}, ${end <= nowSec ? 'still not OK at the end of the day' : 'ongoing'}`;
+          const why = p.msgs.length ? p.msgs.map(esc).join(' · ') : (p.worst === 1 && c.slowMs ? `Probably slow: over ${c.slowMs} ms counts as degraded. ` : '') + 'The reason wasn\'t recorded for this older sample; the check log has it.';
+          return `<li><span class="dot s${p.worst}"></span><b>${word}</b> ${span} · ${p.n} ${what} check${p.n === 1 ? '' : 's'}
+            ${p.run ? `· <a href="${runUrl(p.run)}" target="_blank" rel="noopener">check log ↗</a>` : ''}
+            <span class="why">${why}</span></li>`;
+        }).join('')}</ul>`;
+      } else {
+        body += `<h3>What happened</h3>`;
+        if (counts[3]) body += `<div>Last problem that day: <span class="why" style="display:inline">${esc(counts[3])}</span></div>`;
+        body += `<div class="muted">Times and details are kept for ${lastData.config.historyDays || 7} days only, so for this day there are just the totals. The check runs for that day have the logs.</div>`;
+      }
+    }
+  }
+  return `<div class="dphead"><b>${dayLabel(key, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}${isToday ? ' (today)' : ''}</b>
+      <span class="muted">${esc(c.name)}</span>
+      <button type="button" class="dpclose" data-close aria-label="Close day details">Close</button></div>
+    ${body}
+    <div class="note">Days run midnight to midnight UTC; times are in your time zone. <a href="${runsUrl}" target="_blank" rel="noopener">Check runs that day ↗</a></div>`;
+}
+
+const selDay = new Map();
+let lastData = null;
 
 const openIds = new Set();
 document.addEventListener('toggle', (e) => {
@@ -226,6 +334,7 @@ async function render() {
     getJson(dataBase + 'history.json' + bust).catch(() => ({})),
     getJson(dataBase + 'daily.json' + bust).catch(() => ({})),
   ]);
+  lastData = { config, history, daily };
   document.title = config.title;
   document.getElementById('title').textContent = config.title;
   const all = config.groups.flatMap((g) => g.checks);
@@ -278,8 +387,9 @@ async function render() {
             <span class="right">${timing}${ups || NAMES[st]}</span><span class="chev" aria-hidden="true"></span></div>
           ${c.description ? `<div class="desc">${esc(c.description)}</div>` : ''}
           <div class="msg ${r.state}">${NAMES[st]}: ${esc(r.message)} · ${ago(r.checkedAt)}</div>
-          <div class="bars">${dayBars(daily[c.id])}</div>
+          <div class="bars" role="group" aria-label="Daily history for ${esc(c.name)}, 90 days. Choose a day for details.">${dayBars(c.id, daily[c.id])}</div>
           <div class="legend"><span><span class="full">90 days ago</span><span class="short" style="display:none">30 days ago</span></span><span>Today</span></div>
+          <div class="daypanel" data-panel="${esc(c.id)}">${selDay.has(c.id) ? dayPanel(c, selDay.get(c.id)) : ''}</div>
         </summary>
         <div class="details">${detailsHtml(c, r, h, nowSec)}
           ${links.length ? `<div class="links">${links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>` : ''}
@@ -307,6 +417,61 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   history.replaceState(null, '', a.getAttribute('href'));
   jumpTo(a.dataset.jump);
+});
+
+// Day blocks live inside <summary>, so stop their clicks from also opening/closing the check.
+function checkOf(id) { return lastData?.config.groups.flatMap((g) => g.checks).find((c) => c.id === id); }
+function showDay(details, key, focus) {
+  const id = details.dataset.id;
+  const c = checkOf(id);
+  if (!c) return;
+  if (key) selDay.set(id, key); else selDay.delete(id);
+  for (const b of details.querySelectorAll('.bars button')) {
+    const on = b.dataset.day === key;
+    b.classList.toggle('sel', on);
+    b.setAttribute('aria-pressed', on);
+  }
+  const panel = details.querySelector('[data-panel]');
+  panel.innerHTML = key ? dayPanel(c, key) : '';
+  if (focus) focus.focus();
+}
+document.addEventListener('click', (e) => {
+  const details = e.target.closest('details.check');
+  if (!details) return;
+  const bar = e.target.closest('.bars button');
+  const inPanel = e.target.closest('.daypanel');
+  if (!bar && !inPanel) return;
+  if (e.target.closest('a[href]')) return; // let links in the panel open normally
+  e.preventDefault();
+  if (bar) {
+    const same = selDay.get(details.dataset.id) === bar.dataset.day;
+    showDay(details, same ? null : bar.dataset.day);
+  } else if (e.target.closest('[data-close]')) {
+    const key = selDay.get(details.dataset.id);
+    showDay(details, null, details.querySelector(`.bars button[data-day="${key}"]`));
+  }
+});
+document.addEventListener('keydown', (e) => {
+  const bar = e.target.closest?.('.bars button');
+  const details = e.target.closest?.('details.check');
+  if (e.key === 'Escape' && details && selDay.has(details.dataset.id) && (bar || e.target.closest('.daypanel'))) {
+    e.preventDefault();
+    const key = selDay.get(details.dataset.id);
+    showDay(details, null, details.querySelector(`.bars button[data-day="${key}"]`));
+    return;
+  }
+  if (!bar) return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); bar.click(); return; }
+  const bars = [...bar.parentElement.children].filter((b) => b.offsetParent !== null);
+  const i = bars.indexOf(bar);
+  const j = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: bars.length - 1 }[e.key];
+  if (j == null) return;
+  e.preventDefault();
+  const next = bars[Math.max(0, Math.min(bars.length - 1, j))];
+  bar.tabIndex = -1;
+  next.tabIndex = 0;
+  next.focus();
+  if (selDay.has(details.dataset.id)) showDay(details, next.dataset.day);
 });
 let jumpedFromHash = false;
 

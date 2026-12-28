@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Runs every check in config.json, then writes into the data directory:
 //   status.json   latest result per check, plus overall state
-//   history.json  recent samples per check: [unixSeconds, state, ms]
-//   daily.json    per-day counts per check: { "YYYY-MM-DD": [up, degraded, down] }
+//   history.json  recent samples per check: [unixSeconds, state, ms], plus [..., message, runId] when not up
+//   daily.json    per-day counts per check: { "YYYY-MM-DD": [up, degraded, down, lastProblemMessage?] }
 // and opens or closes GitHub issues for outages.
 //
 // Usage: node scripts/check.mjs [dataDir]   (default: ./data)
@@ -359,11 +359,15 @@ const oldestDay = new Date(now.getTime() - config.dailyDays * 86400e3).toISOStri
 for (const c of checks) {
   const r = results[c.id];
   if (r.skipped) continue;
-  history[c.id] = [...(history[c.id] || []).filter((s) => s[0] >= cutoff), [nowSec, STATE[r.state], r.ms]];
+  const sample = [nowSec, STATE[r.state], r.ms];
+  // Keep the reason for anything that wasn't up, so the page can explain a red or yellow block.
+  if (r.state !== 'up') sample.push(String(r.message ?? '').slice(0, 300), Number(process.env.GITHUB_RUN_ID) || null);
+  history[c.id] = [...(history[c.id] || []).filter((s) => s[0] >= cutoff), sample];
   if (r.state !== 'unknown') {
     const d = (daily[c.id] ||= {});
     const counts = (d[day] ||= [0, 0, 0]);
     counts[STATE[r.state]]++;
+    if (r.state !== 'up') counts[3] = String(r.message ?? '').slice(0, 300);
     for (const k of Object.keys(d)) if (k < oldestDay) delete d[k];
   }
 }
